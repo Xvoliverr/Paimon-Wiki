@@ -1,4 +1,4 @@
-/* src/index.css - Estilo Genshin Impact (Paimon-Wiki) */
+
 :root {
   --bg-celestia: #131826;
   --bg-card: #1d2438;
@@ -20,13 +20,10 @@
 }
 
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: radial-gradient(circle at top, #1f2842 0%, var(--bg-celestia) 70%);
-  background-attachment: fixed;
-  color: var(--text-light);
-  line-height: 1.6;
-  padding: 2rem;
-  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background-color: #131826;
+  color: #ece5d8;
 }
 
 h1 {

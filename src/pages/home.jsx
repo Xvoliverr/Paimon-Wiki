@@ -3,148 +3,286 @@ import { Link } from "react-router";
 
 const HomePage = ({ characters = [] }) => {
     const [currentSlide, setCurrentSlide] = useState(0);
+    const [counts, setCounts] = useState({
+        avatar: characters.length || 0,
+        weapon: 0,
+        reliquary: 0,
+        gcg: 0,
+        monster: 0,
+        material: 0,
+        book: 0,
+        furniture: 0,
+        namecard: 0,
+        food: 0,
+        quest: 0,
+        achievement: 0
+    });
 
-    // Selecciona los primeros 6 personajes de 5 estrellas (o los primeros disponibles) para el slider
-    const featuredCharacters = characters
-        .filter((char) => char.rank === 5)
-        .slice(0, 6);
+    const latestCharacters = [...characters]
+        .filter((char) => char.rank === 5 && char.id !== 10000005 && char.id !== 10000007)
+        .sort((a, b) => Number(b.id) - Number(a.id))
+        .slice(0, 4);
 
-    const slides = featuredCharacters.length > 0 ? featuredCharacters : characters.slice(0, 6);
-
-    // Cambio automático de imagen cada 5 segundos
     useEffect(() => {
-        if (slides.length <= 1) return;
+        if (latestCharacters.length <= 1) return;
         const interval = setInterval(() => {
-            setCurrentSlide((prev) => (prev + 1) % slides.length);
+            setCurrentSlide((prev) => (prev + 1) % latestCharacters.length);
         }, 5000);
         return () => clearInterval(interval);
-    }, [slides.length]);
+    }, [latestCharacters.length]);
 
-    const nextSlide = () => {
-        setCurrentSlide((prev) => (prev + 1) % slides.length);
+    useEffect(() => {
+        const endpoints = [
+            { key: "weapon", url: "https://gi.yatta.moe/api/v2/es/weapon" },
+            { key: "reliquary", url: "https://gi.yatta.moe/api/v2/es/reliquary" },
+            { key: "gcg", url: "https://gi.yatta.moe/api/v2/es/gcg" },
+            { key: "monster", url: "https://gi.yatta.moe/api/v2/es/monster" },
+            { key: "material", url: "https://gi.yatta.moe/api/v2/es/material" },
+            { key: "book", url: "https://gi.yatta.moe/api/v2/es/book" },
+            { key: "furniture", url: "https://gi.yatta.moe/api/v2/es/furniture" },
+            { key: "namecard", url: "https://gi.yatta.moe/api/v2/es/namecard" },
+            { key: "food", url: "https://gi.yatta.moe/api/v2/es/food" },
+            { key: "quest", url: "https://gi.yatta.moe/api/v2/es/quest" },
+            { key: "achievement", url: "https://gi.yatta.moe/api/v2/es/achievement" }
+        ];
+
+        const fetchArchiveCounts = async () => {
+            const results = await Promise.allSettled(
+                endpoints.map(async ({ key, url }) => {
+                    const res = await fetch(url);
+                    if (!res.ok) return { key, total: 0 };
+                    const json = await res.json();
+                    const items = json.data?.items || json.data || {};
+                    const total = Array.isArray(items) ? items.length : Object.keys(items).length;
+                    return { key, total };
+                })
+            );
+
+            const updated = { avatar: characters.length || 0 };
+            results.forEach((result) => {
+                if (result.status === "fulfilled") {
+                    updated[result.value.key] = result.value.total;
+                }
+            });
+            setCounts((prev) => ({ ...prev, ...updated }));
+        };
+
+        fetchArchiveCounts();
+    }, [characters.length]);
+
+    const currentChar = latestCharacters[currentSlide];
+
+    const getNamecardUrl = (icon) => {
+        if (!icon) return "";
+        const charKey = icon.replace("UI_AvatarIcon_", "");
+        return `https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_${charKey}_P.png`;
     };
 
-    const prevSlide = () => {
-        setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-    };
-
-    const currentChar = slides[currentSlide];
-
-    // Convierte el ícono de perfil (UI_AvatarIcon_Ayaka) al Splash Art completo (UI_Gacha_AvatarImg_Ayaka)
     const getSplashUrl = (icon) => {
         if (!icon) return "";
         const gachaName = icon.replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_");
         return `https://gi.yatta.moe/assets/UI/${gachaName}.png`;
     };
 
-  // Categorias
-  const wikiCategories = [
-    { title: "Archivo de Personajes", count: `${characters.length || 100}+ Entradas`, path: "/characters", icon: "👤", active: true },
-    { title: "Armas", count: "250+ Entradas", path: "/weapons", icon: "⚔️", active: true },
-    { title: "Artefactos", count: "Próximamente", path: "#", icon: "🏺", active: false },
-    { title: "Misiones de Mundo", count: "Próximamente", path: "#", icon: "❗", active: false },
-    { title: "Invocación de los Sabios", count: "Próximamente", path: "#", icon: "🃏", active: false },
-    { title: "Acerca de Paimon-Wiki", count: "Info del Proyecto", path: "/about", icon: "📖", active: true },
+    const nations = [
+        {
+            name: "Mondstadt",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Md_P.png",
+            fallback: "from-teal-900 to-cyan-950",
+            comingSoon: false
+        },
+        {
+            name: "Liyue",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Ly_P.png",
+            fallback: "from-amber-900 to-orange-950",
+            comingSoon: false
+        },
+        {
+            name: "Inazuma",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Dq1_P.png",
+            fallback: "from-purple-900 to-indigo-950",
+            comingSoon: false
+        },
+        {
+            name: "Sumeru",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Xm1_P.png",
+            fallback: "from-emerald-900 to-lime-950",
+            comingSoon: false
+        },
+        {
+            name: "Fontaine",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Fontaine1_P.png",
+            fallback: "from-sky-900 to-blue-950",
+            comingSoon: false
+        },
+        {
+            name: "Natlan",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Natlan1_P.png",
+            fallback: "from-red-900 to-rose-950",
+            comingSoon: false
+        },
+        {
+            name: "Nod-Krai",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_NodKrai1_P.png",
+            fallback: "from-indigo-900 to-slate-950",
+            comingSoon: false
+        },
+        {
+            name: "Snezhnaya",
+            image: "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Cs_P.png",
+            fallback: "from-cyan-900 to-slate-950",
+            comingSoon: false
+        },
+        {
+            name: "Próximamente",
+            image: "",
+            fallback: "from-[#1d2438] to-[#131826]",
+            comingSoon: true
+        }
+    ];
+
+    const archives = [
+        {
+            title: "Galería de personajes",
+            count: counts.avatar || characters.length,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/41f6019a07a443b1fc2a12e460dd7c67_460636776737834529.png",
+            to: "/characters"
+        },
+        {
+            title: "Arma",
+            count: counts.weapon,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/11f6160660e597515d9fd7ab0727d1c6_1037856807915694151.png",
+            to: "/weapons"
+        },
+        {
+            title: "Artefactos",
+            count: counts.reliquary,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/2cd33f6143ca09bb52d12c6038682b8e_6096544768647352808.png",
+            to: "/"
+        },
+        {
+            title: "Misiones de mundo",
+            count: counts.quest,
+            icon: "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/10/16/03386dacb31726cbf471f6fb2a29e069_3023566189311961440.png",
+            to: "/"
+        },
+        {
+            title: "Invocación de los Sabios",
+            count: counts.gcg,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/0432454734adf2c8dfd95f20cbba1f0a_8996915403359483012.png",
+            to: "/"
+        },
+        {
+            title: "Logros",
+            count: counts.achievement,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/b5d6ea08c4bd2b0b593c12776ab7585d_4424970037636908683.png",
+            to: "/"
+        },
+        {
+            title: "Tarjetas",
+            count: counts.namecard,
+            icon: "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/10/21/ffbe969e61e23d0eec9de4c1ee2ae0a2_1585514802316318355.png",
+            to: "/"
+        },
+        {
+            title: "Decoraciones",
+            count: counts.furniture,
+            icon: "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/03/27/d76b5b08bd751e0a056f28fa1929aa04_2135313904341771348.png",
+            to: "/"
+        },
+        {
+            title: "Enemigos y monstruos",
+            count: counts.monster,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/38d583eb3c72673ab7b7c157f188d4b2_4428449815494821512.png",
+            to: "/"
+        },
+        {
+            title: "Material de mejora",
+            count: counts.material,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/008ba90eae542c96ba5f790c3a31faf2_2019029391656033223.png",
+            to: "/"
+        },
+        {
+            title: "Alimentos",
+            count: counts.food,
+            icon: "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/03/27/6ab3c75bb4a3445a456781135a5866a1_6202526300598847706.png",
+            to: "/"
+        },
+        {
+            title: "Libros",
+            count: counts.book,
+            icon: "https://upload-static.hoyoverse.com/hoyowiki/2023/04/10/9717a3ad4009709eef33a4fdbba4d059_2781843018533415293.png",
+            to: "/"
+        }
     ];
 
     return (
-        <div className="max-w-[1200px] mx-auto pt-4">
-            {/* Banner Principal estilo HoYoWiki */}
-            <section className="mb-10">
-                <div className="mb-6">
+        <div className="max-w-[1200px] mx-auto pt-16 sm:pt-20 pb-16 px-4">
+            <section className="mb-12">
+                <div className="mb-8">
                     <h1 className="text-3xl sm:text-4xl font-bold text-[#f3e5c0] text-left mb-2 tracking-wide">
                         ¡Bienvenido a Paimon-Wiki!
                     </h1>
-                    <p className="text-sm text-[#FFFFF] font-medium tracking-wider">
+                    <p className="text-sm text-[#FFFFFF] font-medium tracking-wider">
                         ✦ Ad astra abyssosque!
                     </p>
                 </div>
 
-                {/* Carrusel / Slider de Splash Art de Personajes */}
-                <div className="relative overflow-hidden bg-gradient-to-r from-[#252e47] via-[#1d2438] to-[#141826] border border-[#d3bc8e]/40 rounded-2xl mb-8 shadow-2xl min-h-[290px] sm:min-h-[330px] flex items-center">
-                    
-                    {/* Imagen Splash Art de fondo a la derecha */}
-                    {currentChar && (
-                        <div className="absolute right-0 top-0 bottom-0 w-full sm:w-[65%] pointer-events-none select-none overflow-hidden">
+                {currentChar && (
+                    <div className="relative overflow-hidden rounded-2xl border border-[#d3bc8e]/35 bg-[#171d2e]/85 shadow-2xl h-[230px] sm:h-[270px]">
+                        <Link to={`/character/${currentChar.id}`} className="block w-full h-full group">
                             <img
-                                key={currentChar.id}
-                                src={getSplashUrl(currentChar.icon)}
-                                alt={currentChar.name}
+                                key={`bg-${currentChar.id}`}
+                                src={getNamecardUrl(currentChar.icon)}
+                                alt=""
                                 onError={(e) => {
-                                    // Respaldo por si algún personaje no tiene Gacha Splash
-                                    e.currentTarget.src = `https://gi.yatta.moe/assets/UI/${currentChar.icon}.png`;
+                                    e.currentTarget.style.display = "none";
                                 }}
-                                className="w-full h-full object-cover object-center sm:object-right scale-110 transition-all duration-700 opacity-35 sm:opacity-90"
+                                className="absolute inset-0 w-full h-full object-cover object-center opacity-50 transition-transform duration-700 group-hover:scale-105"
                             />
-                            {/* Degradado para fundir el arte con el texto */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#1d2438] via-[#1d2438]/80 to-transparent" />
-                        </div>
-                    )}
 
-                    {/* Contenido Izquierdo del Slider */}
-                    <div className="relative z-10 p-6 sm:p-10 max-w-xl">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="inline-block px-3 py-1 rounded-full bg-[#d3bc8e]/20 text-[#f3e5c0] text-xs font-semibold border border-[#d3bc8e]/30">
-                                {currentChar ? `Personaje Destacado • ${currentChar.element}` : "Base de Datos de Teyvat"}
-                            </span>
-                            {currentChar && (
-                                <span className="text-[#e5a93c] text-xs tracking-widest">
-                                    {"★".repeat(currentChar.rank || 5)}
-                                </span>
-                            )}
-                        </div>
+                            <div className="absolute inset-0 bg-gradient-to-r from-[#11151e]/95 via-[#11151e]/65 to-[#11151e]/20" />
 
-                        <h2 className="text-3xl sm:text-4xl font-bold text-white mb-2 tracking-wide">
-                            {currentChar ? currentChar.name : "Explora el Archivo de Viajeros"}
-                        </h2>
+                            <div className="absolute right-0 top-0 bottom-0 w-full sm:w-[60%] pointer-events-none select-none overflow-hidden">
+                                <img
+                                    key={`splash-${currentChar.id}`}
+                                    src={getSplashUrl(currentChar.icon)}
+                                    alt={currentChar.name}
+                                    onError={(e) => {
+                                        e.currentTarget.src = `https://gi.yatta.moe/assets/UI/${currentChar.icon}.png`;
+                                    }}
+                                    className="w-full h-full object-cover object-center sm:object-right scale-110 transition-transform duration-700 group-hover:scale-115 opacity-45 sm:opacity-95"
+                                />
+                            </div>
 
-                        <p className="text-sm text-[#cbd5e1] mb-6 leading-relaxed">
-                            Consulta estadísticas, elementos, constelaciones, pasivas de armas y lore directamente desde los archivos de Celestia.
-                        </p>
+                            <div className="relative z-10 h-full p-6 sm:p-10 flex flex-col justify-center max-w-lg">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <span className="inline-block px-3 py-1 rounded-full bg-[#d3bc8e]/20 border border-[#d3bc8e]/40 text-[#f3e5c0] text-xs font-semibold">
+                                        {`Versión 7.2 • ${currentChar.element}`}
+                                    </span>
+                                    <span className="text-[#e5a93c] text-xs tracking-widest">
+                                        {"★".repeat(currentChar.rank || 5)}
+                                    </span>
+                                </div>
 
-                        <div className="flex flex-wrap gap-3">
-                            {currentChar && (
-                                <Link
-                                    to={`/character/${currentChar.id}`}
-                                    className="px-5 py-2.5 rounded-full bg-[#d3bc8e] text-[#131826] font-bold text-sm hover:bg-[#f3e5c0] transition-colors shadow-md"
-                                >
-                                    Ver Ficha de {currentChar.name}
-                                </Link>
-                            )}
-                            <Link
-                                to="/characters"
-                                className="px-5 py-2.5 rounded-full border border-[#d3bc8e] bg-[#171d2e]/70 text-[#f3e5c0] font-semibold text-sm hover:bg-[#d3bc8e]/15 transition-colors"
-                            >
-                                Todos los Personajes
-                            </Link>
-                        </div>
-                    </div>
+                                <h2 className="text-2xl sm:text-4xl font-bold text-white mb-2 tracking-wide">
+                                    {currentChar.name}
+                                </h2>
 
-                    {/* Botones Flecha Izquierda / Derecha */}
-                    {slides.length > 1 && (
-                        <>
-                            <button
-                                onClick={prevSlide}
-                                aria-label="Anterior"
-                                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#131826]/70 border border-[#d3bc8e]/40 text-[#f3e5c0] hover:bg-[#d3bc8e] hover:text-[#131826] transition-all flex items-center justify-center"
-                            >
-                                ‹
-                            </button>
-                            <button
-                                onClick={nextSlide}
-                                aria-label="Siguiente"
-                                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#131826]/70 border border-[#d3bc8e]/40 text-[#f3e5c0] hover:bg-[#d3bc8e] hover:text-[#131826] transition-all flex items-center justify-center"
-                            >
-                                ›
-                            </button>
+                                <p className="text-xs sm:text-sm text-[#cbd5e1]">
+                                    Explora estadísticas, talentos, constelaciones y materiales de ascensión
+                                </p>
+                            </div>
+                        </Link>
 
-                            {/* Indicadores de página (puntitos abajo) */}
-                            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-                                {slides.map((slide, idx) => (
+                        {latestCharacters.length > 1 && (
+                            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+                                {latestCharacters.map((item, idx) => (
                                     <button
-                                        key={slide.id}
+                                        key={item.id}
+                                        type="button"
                                         onClick={() => setCurrentSlide(idx)}
-                                        aria-label={`Ir a ${slide.name}`}
+                                        aria-label={item.name}
                                         className={`h-2 rounded-full transition-all ${
                                             currentSlide === idx
                                                 ? "w-6 bg-[#f3e5c0]"
@@ -153,35 +291,107 @@ const HomePage = ({ characters = [] }) => {
                                     />
                                 ))}
                             </div>
-                        </>
-                    )}
+                        )}
+                    </div>
+                )}
+            </section>
+
+            <section className="mb-14">
+                <div className="mb-5">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#f3e5c0] tracking-wide">
+                        Naciones de Teyvat
+                    </h2>
                 </div>
 
-                {/* Panel de Navegación por Categorías */}
-                <div className="bg-[#1d2438]/90 border border-[#d3bc8e]/30 rounded-2xl p-6 shadow-xl">
-                    <h3 className="text-sm font-bold text-[#d3bc8e] uppercase tracking-wider mb-4 px-2">
-                        Categorías de la Wiki
-                    </h3>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-                        {wikiCategories.map((cat, index) => (
+                <div
+                    className="grid gap-6"
+                    style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
+                >
+                    {nations.map((nation) => (
+                        <Link
+                            key={nation.name}
+                            to={nation.comingSoon ? "#" : "/characters"}
+                            onClick={(e) => nation.comingSoon && e.preventDefault()}
+                            style={{ aspectRatio: "21 / 10" }}
+                            className={`group relative w-full rounded-2xl overflow-hidden border bg-gradient-to-b ${nation.fallback} shadow-xl transition-colors flex items-center justify-center ${
+                                nation.comingSoon
+                                    ? "border-[#d3bc8e]/15 opacity-75 cursor-not-allowed"
+                                    : "border-[#d3bc8e]/30 hover:border-[#f3e5c0]/80"
+                            }`}
+                        >
+                            {nation.image && (
+                                <img
+                                    src={nation.image}
+                                    alt={nation.name}
+                                    onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                    }}
+                                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-110"
+                                />
+                            )}
+
+                            <div className="absolute inset-0 bg-[#11151e]/35 group-hover:bg-[#11151e]/20 transition-colors duration-500" />
+
+                            <div className="relative z-10 flex items-center justify-center">
+                                <span
+                                    className={`absolute w-14 h-14 sm:w-16 sm:h-16 rotate-45 border-2 backdrop-blur-[1px] transition-transform duration-500 ${
+                                        nation.comingSoon
+                                            ? "border-white/15 bg-white/5"
+                                            : "border-white/35 bg-white/10 group-hover:scale-110"
+                                    }`}
+                                />
+                                <h3
+                                    className={`relative text-xl sm:text-2xl font-bold tracking-widest drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
+                                        nation.comingSoon ? "text-[#9ea8c2]" : "text-white"
+                                    }`}
+                                >
+                                    {nation.name}
+                                </h3>
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+            </section>
+
+            <section>
+                <div className="mb-5">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#f3e5c0] tracking-wide">
+                        Archivos de Teyvat
+                    </h2>
+                </div>
+
+                <div className="rounded-2xl border border-[#d3bc8e]/20 bg-[#23293a]/85 p-6 sm:p-8 shadow-2xl">
+                    <div
+                        className="grid gap-y-8 gap-x-4"
+                        style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))" }}
+                    >
+                        {archives.map((item) => (
                             <Link
-                                key={index}
-                                to={cat.path}
-                                onClick={(e) => !cat.active && e.preventDefault()}
-                                className={`group flex flex-col items-center text-center p-4 rounded-xl transition-all ${
-                                    cat.active
-                                        ? "hover:bg-[#252e47] cursor-pointer"
-                                        : "opacity-50 cursor-not-allowed"
-                                }`}
+                                key={item.title}
+                                to={item.to}
+                                className="group flex flex-col items-center text-center transition-transform duration-300 hover:-translate-y-1"
                             >
-                                <div className="w-14 h-14 rounded-full bg-[#171d2e] border-2 border-[#d3bc8e]/60 group-hover:border-[#f3e5c0] group-hover:scale-105 transition-all flex items-center justify-center text-2xl mb-3 shadow-md">
-                                    {cat.icon}
+                                <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center mb-3">
+                                    <span className="absolute inset-0 rounded-full border border-[#d3bc8e]/25 bg-[#1a2030] group-hover:border-[#f3e5c0]/70 group-hover:shadow-[0_0_16px_rgba(243,229,192,0.2)] transition-all" />
+                                    <span className="absolute inset-2 rounded-full border border-[#d3bc8e]/15" />
+                                    <span className="absolute -top-1 w-1.5 h-1.5 rotate-45 bg-[#d3bc8e]/45 group-hover:bg-[#f3e5c0]" />
+                                    <span className="absolute -bottom-1 w-1.5 h-1.5 rotate-45 bg-[#d3bc8e]/45 group-hover:bg-[#f3e5c0]" />
+                                    <span className="absolute -left-1 w-1.5 h-1.5 rotate-45 bg-[#d3bc8e]/45 group-hover:bg-[#f3e5c0]" />
+                                    <span className="absolute -right-1 w-1.5 h-1.5 rotate-45 bg-[#d3bc8e]/45 group-hover:bg-[#f3e5c0]" />
+
+                                    <img
+                                        src={item.icon}
+                                        alt={item.title}
+                                        className="relative z-10 w-8 h-8 sm:w-9 sm:h-9 object-contain opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all"
+                                    />
                                 </div>
-                                <span className="text-xs font-semibold text-[#ece5d8] group-hover:text-[#f3e5c0] leading-tight">
-                                    {cat.title}
+
+                                <span className="text-xs sm:text-sm font-bold text-[#e5c17b] group-hover:text-[#f3e5c0] transition-colors leading-snug">
+                                    {item.title}
                                 </span>
-                                <span className="text-[11px] text-[#9ea8c2] mt-1">
-                                    {cat.count}
+
+                                <span className="text-[11px] sm:text-xs text-[#9ea8c2] mt-1">
+                                    {item.count > 0 ? `${item.count} Entradas` : "Cargando..."}
                                 </span>
                             </Link>
                         ))}

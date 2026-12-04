@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import paimonLogo from "/images/Paimonwiki.jpg";
+import paimonLogo from "/images/Paimonwiki.png";
 
 const Header = ({ setFilter }) => {
     const [searchText, setSearchText] = useState("");
@@ -15,13 +15,13 @@ const Header = ({ setFilter }) => {
     };
 
     return (
-        <header className="sticky top-0 z-50 w-full bg-[#11151e] border-b border-[#262d3d] px-6 sm:px-10 h-20 flex items-center justify-between gap-4 shadow-lg">
+        <header className="sticky top-0 z-50 w-full bg-[#11151e] border-b border-[#262d3d] pl-2 pr-6 sm:pl-4 sm:pr-10 h-20 flex items-center justify-between gap-4 shadow-lg overflow-hidden">
             <div className="flex items-center flex-shrink-0">
                 <Link to="/" className="flex items-center group">
                     <img
                         src={paimonLogo}
                         alt="Paimon Wiki"
-                        className="h-14 sm:h-16 w-auto object-contain mix-blend-lighten transition-transform group-hover:scale-105"
+                        className="h-28 sm:h-32 w-auto object-contain scale-110 origin-left transition-transform group-hover:scale-115"
                     />
                 </Link>
             </div>
@@ -56,9 +56,6 @@ const Header = ({ setFilter }) => {
 
             <div className="flex items-center gap-4 sm:gap-5 flex-shrink-0">
                 <nav className="hidden md:flex items-center gap-5 text-sm font-semibold text-[#cfd8e3]">
-                    <Link to="/" className="hover:text-[#f3e5c0] transition-colors">
-                        Inicio
-                    </Link>
                     <Link to="/about" className="hover:text-[#f3e5c0] transition-colors">
                         Acerca de
                     </Link>
